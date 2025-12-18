@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Tracker 2025 - Finners Daily</title>
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart JS -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* --- CSS VARIABLES (DARK MODE THEME) --- */
+        :root {
+            --primary: #6C63FF; /* Ungu Modern */
+            --secondary: #2A2A40; /* Sidebar/Card BG */
+            --bg-dark: #12121F; /* Main BG */
+            --accent-green: #00E096; /* Income */
+            --accent-red: #FF4D4D; /* Expense */
+            --text-main: #FFFFFF;
+            --text-muted: #A0A0B0;
+            --border-color: #383854;
+            --hover-color: #38385E;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        
+        body { 
+            background-color: var(--bg-dark); 
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden; 
+            display: flex;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 250px;
+            background-color: var(--secondary);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            border-right: 1px solid var(--border-color);
+            transition: all 0.3s;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 40px;
+            padding-left: 10px;
+        }
+        .brand i { font-size: 1.8rem; color: var(--primary); }
+        .brand h2 { font-size: 1.2rem; font-weight: 700; color: var(--text-main); }
+
+        .menu-list { list-style: none; }
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            color: var(--text-muted);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-decoration: none;
+        }
+        .menu-item:hover, .menu-item.active {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 4px 15px rgba(108, 99, 255, 0.3);
+        }
+        .menu-item i { width: 20px; text-align: center; }
+
+        .logout-btn {
+            margin-top: auto;
+            color: var(--accent-red);
+            border: 1px solid var(--border-color);
+        }
+        .logout-btn:hover { background: rgba(255, 77, 77, 0.1); color: var(--accent-red); box-shadow: none; }
+
+        /* --- MAIN CONTENT AREA --- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* --- TOP HEADER --- */
+        header {
+            height: 80px;
+            padding: 0 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: transparent; 
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .header-title h1 { font-size: 1.5rem; font-weight: 600; }
+        .header-title p { font-size: 0.85rem; color: var(--text-muted); }
+
+        .header-actions { display: flex; align-items: center; gap: 20px; }
+        
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            background: var(--secondary);
+            padding: 5px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .custom-selector {
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            padding: 5px 10px;
+            outline: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .custom-selector option {
+            background: var(--secondary);
+            color: var(--text-main);
+        }
+
+        /* Styling Input Date di Header */
+        input[type="date"].custom-selector {
+            border-left: 1px solid var(--border-color);
+            padding-left: 15px;
+            color: var(--text-main);
+            font-family: 'Poppins', sans-serif;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--secondary);
+            padding: 5px 15px 5px 5px;
+            border-radius: 50px;
+            border: 1px solid var(--border-color);
+        }
+        .avatar {
+            width: 35px; height: 35px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        /* --- SHARED VIEW SECTION STYLE --- */
+        .view-section {
+            padding: 20px 30px;
+            overflow-y: auto;
+            flex: 1;
+            display: none; /* Hidden by default */
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .view-section.active-view {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- DASHBOARD STYLES --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: var(--secondary);
+            padding: 20px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: transform 0.2s;
+            border: 1px solid var(--border-color);
+        }
+        .stat-card:hover { transform: translateY(-5px); }
+        
+        .icon-box {
+            width: 50px; height: 50px;
+            border-radius: 15px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+        }
+        .ib-blue { background: rgba(108, 99, 255, 0.2); color: var(--primary); }
+        .ib-green { background: rgba(0, 224, 150, 0.2); color: var(--accent-green); }
+        .ib-red { background: rgba(255, 77, 77, 0.2); color: var(--accent-red); }
+
+        .stat-info h3 { font-size: 0.9rem; color: var(--text-muted); font-weight: 400; margin-bottom: 5px; }
+        .stat-info p { font-size: 1.4rem; font-weight: 600; }
+
+        .content-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .panel {
+            background: var(--secondary);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid var(--border-color);
+        }
+        .panel-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .panel-title { font-size: 1.1rem; font-weight: 600; }
+
+        .transaction-list {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        .trx-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .trx-item:last-child { border: none; }
+        
+        .trx-left { display: flex; align-items: center; gap: 15px; }
+        .cat-icon {
+            width: 40px; height: 40px;
+            background: #353550;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-muted);
+        }
+        .trx-details h4 { font-size: 0.95rem; margin-bottom: 2px; }
+        .trx-details span { font-size: 0.75rem; color: var(--text-muted); }
+        
+        .trx-right { text-align: right; }
+        .trx-amount { font-weight: 600; font-size: 0.95rem; }
+        .text-in { color: var(--accent-green); }
+        .text-out { color: var(--accent-red); }
+
+        .btn-delete-mini {
+            background: none; border: none; color: var(--text-muted);
+            cursor: pointer; margin-left: 10px; font-size: 0.8rem;
+            transition: color 0.2s;
+        }
+        .btn-delete-mini:hover { color: var(--accent-red); }
+
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 5px; }
+        .form-control {
+            width: 100%;
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 10px;
+            color: white;
+            outline: none;
+        }
+        .form-control:focus { border-color: var(--primary); }
+        
+        .btn-primary {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-primary:hover { background: #5750cc; transform: translateY(-2px); }
+
+        /* --- TABLE STYLES --- */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            color: var(--text-muted);
+        }
+        .data-table th, .data-table td {
+            text-align: left;
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .data-table th {
+            color: var(--text-main);
+            font-weight: 600;
+        }
+        .data-table tbody tr:hover {
+            background-color: rgba(108, 99, 255, 0.05);
+        }
+
+        /* --- WALLET CARD STYLE --- */
+        .wallet-grid {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .atm-card {
+            width: 350px;
+            height: 210px;
+            border-radius: 20px;
+            padding: 25px;
+            color: white;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.3s;
+        }
+        .atm-card:hover { transform: translateY(-5px); }
+
+        /* Variasi Warna Card */
+        .card-gradient-1 { background: linear-gradient(135deg, #6C63FF 0%, #483D8B 100%); }
+        .card-gradient-2 { background: linear-gradient(135deg, #00E096 0%, #008055 100%); }
+        .card-gradient-3 { background: linear-gradient(135deg, #FF4D4D 0%, #8B0000 100%); }
+        .card-gradient-4 { background: linear-gradient(135deg, #FFB84D 0%, #FF8C00 100%); }
+
+        .chip {
+            width: 50px; height: 35px;
+            background: linear-gradient(135deg, #FFD700 0%, #B8860B 100%);
+            border-radius: 5px;
+        }
+        .card-top { display: flex; justify-content: space-between; align-items: start; }
+        .card-type { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9; }
+        
+        .card-body { margin-top: 10px; }
+        .card-name { font-size: 1.2rem; font-weight: 600; margin-bottom: 5px; }
+        .card-number { font-size: 0.9rem; font-family: monospace; letter-spacing: 2px; opacity: 0.7; }
+        
+        .card-balance { text-align: right; }
+        .card-balance span { display: block; font-size: 0.7rem; opacity: 0.8; }
+        .card-balance strong { font-size: 1.4rem; }
+
+        .add-wallet-btn {
+            width: 350px; height: 210px;
+            border-radius: 20px;
+            border: 2px dashed var(--border-color);
+            background: transparent;
+            color: var(--text-muted);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .add-wallet-btn:hover { border-color: var(--primary); color: var(--primary); background: rgba(108, 99, 255, 0.05); }
+
+        /* --- MODAL STYLE --- */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 1000; 
+            left: 0; top: 0; 
+            width: 100%; height: 100%; 
+            background-color: rgba(0,0,0,0.7);
+            align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background-color: var(--secondary);
+            padding: 30px;
+            border-radius: 20px;
+            width: 400px;
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+        .close-modal {
+            position: absolute; top: 20px; right: 20px;
+            font-size: 1.2rem; cursor: pointer; color: var(--text-muted);
+        }
+        .close-modal:hover { color: var(--text-main); }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 900px) {
+            body { flex-direction: column; overflow: auto; height: auto; }
+            .sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding: 10px; align-items: center; }
+            .brand { margin-bottom: 0; margin-right: 20px; }
+            .brand h2 { display: none; }
+            .menu-list { display: flex; gap: 10px; }
+            .menu-item span { display: none; }
+            .logout-btn { display: none; }
+            .content-layout { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .header-actions { gap: 10px; }
+            .user-profile span { display: none; }
+            .atm-card, .add-wallet-btn { width: 100%; }
+            .wallet-grid { flex-direction: column; }
+        }
+    </style>
+</head>
+<body onload="initApp()">
+
+    <!-- SIDEBAR -->
+    <nav class="sidebar">
+        <div class="brand">
+            <i class="fa-solid fa-wallet"></i>
+            <h2>FinnersDaily</h2>
+        </div>
+        <ul class="menu-list">
+            <li class="menu-item active" onclick="switchMenu(this, 'dashboard')">
+                <i class="fa-solid fa-house"></i>
+                <span>Dashboard</span>
+            </li>
+            <li class="menu-item" onclick="switchMenu(this, 'transaksi')">
+                <i class="fa-solid fa-list"></i>
+                <span>Transaksi</span>
+            </li>
+            <li class="menu-item" onclick="switchMenu(this, 'laporan')">
+                <i class="fa-solid fa-chart-pie"></i>
+                <span>Laporan</span>
+            </li>
+            <li class="menu-item" onclick="switchMenu(this, 'wallet')">
+                <i class="fa-solid fa-wallet"></i>
+                <span>Wallet</span>
+            </li>
+            <li class="menu-item logout-btn" onclick="resetData()">
+                <i class="fa-solid fa-trash"></i>
+                <span>Reset Data</span>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+        <!-- HEADER -->
+        <header>
+            <div class="header-title">
+                <h1 id="pageTitle">Overview</h1>
+                <p>Halo, Selamat datang kembali di Finners Daily!</p>
+            </div>
+            <div class="header-actions">
+                <!-- REVISED DATE PICKER -->
+                <div class="filter-group">
+                    <select id="viewMode" class="custom-selector" onchange="refreshCurrentView()">
+                        <option value="monthly">Bulanan</option>
+                        <option value="daily">Harian</option>
+                    </select>
+                    <input type="date" id="overviewDate" class="custom-selector" onchange="refreshCurrentView()">
+                </div>
+
+                <div class="user-profile">
+                    <div class="avatar">U</div>
+                    <span>Kelompok 4</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- === VIEW 1: DASHBOARD === -->
+        <div id="dashboard-view" class="view-section active-view">
+            <!-- STATS CARDS -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="icon-box ib-blue"><i class="fa-solid fa-wallet"></i></div>
+                    <div class="stat-info">
+                        <h3>Sisa Saldo (Semua)</h3>
+                        <p id="totalBalance" style="color:var(--primary)">Rp 0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="icon-box ib-green"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                    <div class="stat-info">
+                        <h3 id="labelIncome">Pemasukan</h3>
+                        <p id="totalIncome" style="color:var(--accent-green)">Rp 0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="icon-box ib-red"><i class="fa-solid fa-arrow-trend-down"></i></div>
+                    <div class="stat-info">
+                        <h3 id="labelExpense">Pengeluaran</h3>
+                        <p id="totalExpense" style="color:var(--accent-red)">Rp 0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTENT SPLIT -->
+            <div class="content-layout">
+                <!-- LEFT: LIST & CHART -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <span class="panel-title">Riwayat Terkini</span>
+                    </div>
+                    <ul class="transaction-list" id="trxList">
+                        <!-- Transaksi akan muncul di sini via JS -->
+                    </ul>
+                </div>
+
+                <!-- RIGHT: ADD FORM & CHART MINI -->
+                <div style="display: flex; flex-direction: column; gap: 20px;">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <span class="panel-title">Tambah Transaksi</span>
+                        </div>
+                        <form onsubmit="addTransaction(event)">
+                            <div class="input-group">
+                                <label>Tanggal Transaksi</label>
+                                <input type="date" id="tDate" class="form-control" required>
+                            </div>
+
+                            <div class="input-group">
+                                <label>Nama Transaksi</label>
+                                <input type="text" id="tName" class="form-control" placeholder="Contoh: Makan Siang" required>
+                            </div>
+                            
+                            <div class="input-group">
+                                <label>Nominal (Rp)</label>
+                                <input type="number" id="tAmount" class="form-control" placeholder="0" required>
+                            </div>
+
+                            <div class="input-group">
+                                <label>Pilih Wallet / Dompet</label>
+                                <select id="tWallet" class="form-control" required></select>
+                            </div>
+
+                            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:15px;">
+                                <div>
+                                    <label style="font-size:0.8rem; color:#A0A0B0;">Tipe</label>
+                                    <select id="tType" class="form-control" onchange="updateCategoryOptions()">
+                                        <option value="expense">Pengeluaran</option>
+                                        <option value="income">Pemasukan</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style="font-size:0.8rem; color:#A0A0B0;">Kategori</label>
+                                    <select id="tCategory" class="form-control"></select>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Simpan Data</button>
+                        </form>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <span class="panel-title">Analisis</span>
+                        </div>
+                        <div style="height: 200px; position: relative;">
+                            <canvas id="financeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- === VIEW 2: TRANSAKSI (TABEL LENGKAP) === -->
+        <div id="transaksi-view" class="view-section">
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">Data Transaksi</span>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Keterangan</th>
+                                <th>Dompet</th>
+                                <th>Kategori</th>
+                                <th>Tipe</th>
+                                <th>Nominal</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fullTrxTable">
+                            <!-- Data Table -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- === VIEW 3: LAPORAN (STATISTIK DETAIL) === -->
+        <div id="laporan-view" class="view-section">
+             <div class="content-layout">
+                <div class="panel">
+                    <div class="panel-header">
+                        <span class="panel-title">Laporan Keuangan</span>
+                    </div>
+                    <div style="padding: 20px; text-align: center;">
+                        <p style="color:var(--text-muted); margin-bottom: 20px;">Distribusi Pemasukan vs Pengeluaran</p>
+                        <div style="height: 300px; position: relative;">
+                            <canvas id="reportChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-header">
+                        <span class="panel-title">Ringkasan Periode Ini</span>
+                    </div>
+                    <ul style="list-style: none;">
+                        <li style="display:flex; justify-content:space-between; padding:15px 0; border-bottom:1px solid var(--border-color);">
+                            <span style="color:var(--text-muted)">Total Pemasukan</span>
+                            <span style="color:var(--accent-green); font-weight:bold;" id="rptIncome">Rp 0</span>
+                        </li>
+                        <li style="display:flex; justify-content:space-between; padding:15px 0; border-bottom:1px solid var(--border-color);">
+                            <span style="color:var(--text-muted)">Total Pengeluaran</span>
+                            <span style="color:var(--accent-red); font-weight:bold;" id="rptExpense">Rp 0</span>
+                        </li>
+                        <li style="display:flex; justify-content:space-between; padding:15px 0; margin-top: 10px;">
+                            <span style="color:var(--primary)">Surplus / Defisit</span>
+                            <span style="color:var(--text-main); font-weight:bold;" id="rptBalance">Rp 0</span>
+                        </li>
+                    </ul>
+                </div>
+             </div>
+        </div>
+
+        <!-- === VIEW 4: WALLET === -->
+        <div id="wallet-view" class="view-section">
+            <h2 style="margin-bottom: 20px;">Dompet & Akun Saya</h2>
+            
+            <div class="wallet-grid" id="walletContainer">
+                <!-- Wallet Cards & Add Button -->
+            </div>
+            
+            <div class="panel" style="margin-top: 30px;">
+                <div class="panel-header">
+                    <span class="panel-title">Informasi Akun</span>
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">
+                    Kelola berbagai sumber dana Anda di sini. Klik tombol <strong>+</strong> untuk menambahkan dompet atau akun bank baru.
+                </p>
+            </div>
+        </div>
+
+        <!-- MODAL ADD WALLET -->
+        <div id="addWalletModal" class="modal">
+            <div class="modal-content">
+                <span class="close-modal" onclick="closeAddWalletModal()">&times;</span>
+                <h3 style="margin-bottom: 20px;">Tambah Dompet Baru</h3>
+                <form onsubmit="createWallet(event)">
+                    <div class="input-group">
+                        <label>Nama Dompet / Bank</label>
+                        <input type="text" id="wName" class="form-control" placeholder="Contoh: BCA, OVO, Dompet Tunai" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Tipe</label>
+                        <select id="wType" class="form-control">
+                            <option value="Cash">Tunai / Cash</option>
+                            <option value="Bank">Bank Transfer</option>
+                            <option value="E-Wallet">E-Wallet</option>
+                            <option value="Investment">Investasi</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Saldo Awal (Rp)</label>
+                        <input type="number" id="wBalance" class="form-control" placeholder="0" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Buat Dompet</button>
+                </form>
+            </div>
+        </div>
+        
+        <footer style="text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 20px;">
+            &copy; 2025 Finners Daily Dashboard. Built by <strong>Kelompok 4 KWU UNS</strong>.
+        </footer>
+    </main>
+
+    <script>
+        // --- CONFIGURATION ---
+        const incomeCats = ['Gaji', 'Bonus', 'Hasil Usaha', 'Investasi', 'Lainnya'];
+        const expenseCats = ['Makanan', 'Transport', 'Belanja', 'Tagihan', 'Cicilan', 'Lainnya'];
+
+        const categoryIcons = {
+            'Gaji': 'fa-money-bill-wave', 'Bonus': 'fa-gift', 'Hasil Usaha': 'fa-shop',
+            'Investasi': 'fa-chart-line', 'Lainnya': 'fa-circle-question', 'Makanan': 'fa-utensils',
+            'Transport': 'fa-bus', 'Belanja': 'fa-cart-shopping', 'Tagihan': 'fa-file-invoice',
+            'Cicilan': 'fa-credit-card'
+        };
+
+        let transactions = [];
+        let wallets = [];
+        let dashboardChart;
+        let reportChart;
+        let activeView = 'dashboard';
+
+        // --- CORE FUNCTIONS ---
+
+        function initApp() {
+            // Load Transactions
+            transactions = JSON.parse(localStorage.getItem('fin_tracker_2025_v2')) || [];
+            
+            // Load Wallets (Initialize Default if empty)
+            wallets = JSON.parse(localStorage.getItem('fin_tracker_wallets_v2')) || [];
+            if(wallets.length === 0) {
+                wallets.push({
+                    id: Date.now(),
+                    name: "Main Wallet",
+                    type: "Cash",
+                    initialBalance: 0,
+                    style: 1
+                });
+                saveWallets();
+            }
+
+            // Set Inputs to Today's Date
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('tDate').value = today;
+            document.getElementById('overviewDate').value = today;
+
+            updateCategoryOptions();
+            updateWalletOptions();
+            initCharts();
+            renderDashboard(); // Default view
+        }
+
+        // --- NAVIGATION LOGIC ---
+        function switchMenu(element, menuName) {
+            document.querySelectorAll('.menu-list .menu-item:not(.logout-btn)').forEach(item => item.classList.remove('active'));
+            element.classList.add('active');
+
+            document.querySelectorAll('.view-section').forEach(el => {
+                el.classList.remove('active-view');
+                el.style.display = 'none';
+            });
+            
+            const target = document.getElementById(menuName + '-view');
+            if(target) {
+                target.style.display = 'block';
+                target.classList.add('active-view');
+                activeView = menuName;
+                refreshCurrentView();
+            }
+
+            const titles = {
+                'dashboard': 'Overview',
+                'transaksi': 'Riwayat Transaksi',
+                'laporan': 'Laporan Analisis',
+                'wallet': 'My Wallet'
+            };
+            document.getElementById('pageTitle').innerText = titles[menuName] || 'Dashboard';
+        }
+
+        function refreshCurrentView() {
+            if(activeView === 'dashboard') renderDashboard();
+            if(activeView === 'transaksi') renderTransactionTable();
+            if(activeView === 'laporan') renderReportView();
+            if(activeView === 'wallet') renderWalletView();
+        }
+
+        // --- FILTER HELPERS ---
+        function getFilteredTransactions() {
+            const mode = document.getElementById('viewMode').value;
+            const dateVal = document.getElementById('overviewDate').value;
+
+            if(!dateVal) return [];
+
+            const dateObj = new Date(dateVal);
+            const selMonth = dateObj.getMonth();
+            const selYear = dateObj.getFullYear();
+
+            return transactions.filter(t => {
+                const tDate = new Date(t.date);
+                if (mode === 'daily') {
+                    // Filter exact date
+                    return t.date === dateVal;
+                } else {
+                    // Filter by Month & Year
+                    return tDate.getMonth() === selMonth && tDate.getFullYear() === selYear;
+                }
+            });
+        }
+
+        // --- RENDER FUNCTIONS ---
+
+        function renderDashboard() {
+            const dataFiltered = getFilteredTransactions();
+            const mode = document.getElementById('viewMode').value;
+
+            let totIn = 0, totOut = 0;
+            const listEl = document.getElementById('trxList');
+            listEl.innerHTML = '';
+            let chartDataTracker = {};
+
+            // Sort newest first
+            const sortedData = [...dataFiltered].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            sortedData.forEach(t => {
+                if(t.type === 'income') totIn += t.amount;
+                else totOut += t.amount;
+
+                if (!chartDataTracker[t.category]) chartDataTracker[t.category] = 0;
+                chartDataTracker[t.category] += t.amount;
+
+                // Render List
+                const li = document.createElement('li');
+                li.className = 'trx-item';
+                const iconClass = categoryIcons[t.category] || 'fa-circle';
+                const colorClass = t.type === 'income' ? 'text-in' : 'text-out';
+                const sign = t.type === 'income' ? '+' : '-';
+                
+                const w = wallets.find(w => w.id == t.walletId);
+                const wName = w ? w.name : 'Unknown';
+
+                li.innerHTML = `
+                    <div class="trx-left">
+                        <div class="cat-icon"><i class="fa-solid ${iconClass}"></i></div>
+                        <div class="trx-details">
+                            <h4>${t.name} <span style="font-size:0.7rem; font-weight:normal; background:#2A2A40; border:1px solid #383854; padding:2px 6px; border-radius:4px; margin-left:5px;">${wName}</span></h4>
+                            <span>${new Date(t.date).toLocaleDateString('id-ID', {day:'numeric', month:'short'})} • ${t.category}</span>
+                        </div>
+                    </div>
+                    <div class="trx-right">
+                        <div class="trx-amount ${colorClass}">${sign} ${formatRupiah(t.amount)}</div>
+                    </div>
+                `;
+                listEl.appendChild(li);
+            });
+
+            if(sortedData.length === 0) {
+                listEl.innerHTML = '<div style="text-align:center; padding:20px; opacity:0.5;">Belum ada data pada periode ini.</div>';
+            }
+
+            // Calculate Global Balance (All time)
+            let globalBalance = 0;
+            wallets.forEach(w => {
+                globalBalance += getWalletBalance(w.id);
+            });
+
+            // Update Cards Text
+            const labelSuffix = mode === 'daily' ? '(Hari Ini)' : '(Bulan Ini)';
+            document.getElementById('labelIncome').innerText = `Pemasukan ${labelSuffix}`;
+            document.getElementById('labelExpense').innerText = `Pengeluaran ${labelSuffix}`;
+
+            document.getElementById('totalIncome').innerText = formatRupiah(totIn);
+            document.getElementById('totalExpense').innerText = formatRupiah(totOut);
+            document.getElementById('totalBalance').innerText = formatRupiah(globalBalance);
+
+            updateDashboardChart(chartDataTracker);
+        }
+
+        function renderTransactionTable() {
+            const data = getFilteredTransactions().sort((a, b) => new Date(b.date) - new Date(a.date));
+            const tbody = document.getElementById('fullTrxTable');
+            tbody.innerHTML = '';
+
+            data.forEach(t => {
+                const tr = document.createElement('tr');
+                const colorClass = t.type === 'income' ? 'text-in' : 'text-out';
+                const sign = t.type === 'income' ? '+' : '-';
+                const w = wallets.find(w => w.id == t.walletId);
+                
+                tr.innerHTML = `
+                    <td>${new Date(t.date).toLocaleDateString('id-ID')}</td>
+                    <td>${t.name}</td>
+                    <td>${w ? w.name : '-'}</td>
+                    <td><span style="background:rgba(255,255,255,0.1); padding:3px 8px; border-radius:5px; font-size:0.8rem;">${t.category}</span></td>
+                    <td style="text-transform:capitalize;">${t.type === 'income' ? 'Pemasukan' : 'Pengeluaran'}</td>
+                    <td class="${colorClass}"><strong>${sign} ${formatRupiah(t.amount)}</strong></td>
+                    <td>
+                        <button class="btn-delete-mini" onclick="delTrx(${t.id})" style="color:#FF4D4D; font-size:1rem;">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if(data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:30px;">Tidak ada transaksi di periode ini.</td></tr>';
+            }
+        }
+
+        function renderReportView() {
+            const data = getFilteredTransactions();
+            let totIn = 0, totOut = 0;
+
+            data.forEach(t => {
+                if(t.type === 'income') totIn += t.amount;
+                else totOut += t.amount;
+            });
+
+            document.getElementById('rptIncome').innerText = formatRupiah(totIn);
+            document.getElementById('rptExpense').innerText = formatRupiah(totOut);
+            document.getElementById('rptBalance').innerText = formatRupiah(totIn - totOut);
+
+            reportChart.data.datasets[0].data = [totIn, totOut];
+            reportChart.update();
+        }
+
+        function renderWalletView() {
+            const container = document.getElementById('walletContainer');
+            // Add Button HTML
+            const btnHtml = `
+                <button class="add-wallet-btn" onclick="openAddWalletModal()">
+                    <i class="fa-solid fa-plus-circle" style="font-size: 3rem; margin-bottom: 10px;"></i>
+                    <span>Tambah Dompet Baru</span>
+                </button>
+            `;
+            
+            container.innerHTML = '';
+
+            wallets.forEach(w => {
+                const currentBal = getWalletBalance(w.id);
+                const cardDiv = document.createElement('div');
+                cardDiv.className = `atm-card card-gradient-${w.style || 1}`;
+                cardDiv.innerHTML = `
+                    <div class="card-top">
+                        <div class="chip"></div>
+                        <div class="card-type">${w.type}</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="card-name">${w.name}</div>
+                        <div class="card-number">**** **** **** ${w.id.toString().slice(-4)}</div>
+                    </div>
+                    <div class="card-balance">
+                        <span>Saldo Aktif</span>
+                        <strong>${formatRupiah(currentBal)}</strong>
+                    </div>
+                    <i class="fa-brands fa-cc-visa" style="position: absolute; top: 25px; right: 25px; font-size: 2rem; opacity: 0.5;"></i>
+                    <button onclick="deleteWallet(${w.id})" style="position:absolute; bottom:25px; left:25px; background:transparent; border:none; color:white; opacity:0.5; cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
+                `;
+                container.appendChild(cardDiv);
+            });
+            
+            container.innerHTML += btnHtml;
+        }
+
+        // --- HELPER LOGIC ---
+
+        function getWalletBalance(walletId) {
+            const w = wallets.find(x => x.id == walletId);
+            if(!w) return 0;
+            
+            let bal = parseFloat(w.initialBalance) || 0;
+            
+            transactions.forEach(t => {
+                if(t.walletId == walletId) {
+                    if(t.type === 'income') bal += t.amount;
+                    else bal -= t.amount;
+                }
+            });
+            return bal;
+        }
+
+        function createWallet(e) {
+            e.preventDefault();
+            const name = document.getElementById('wName').value;
+            const type = document.getElementById('wType').value;
+            const bal = parseFloat(document.getElementById('wBalance').value);
+            
+            if(name) {
+                const newWallet = {
+                    id: Date.now(),
+                    name: name,
+                    type: type,
+                    initialBalance: bal,
+                    style: (wallets.length % 4) + 1 // Rotate colors 1-4
+                };
+                wallets.push(newWallet);
+                saveWallets();
+                closeAddWalletModal();
+                updateWalletOptions();
+                refreshCurrentView();
+                document.getElementById('wName').value = '';
+                document.getElementById('wBalance').value = '';
+            }
+        }
+
+        function deleteWallet(id) {
+            if(confirm('Hapus dompet ini? Transaksi terkait dompet ini akan tetap ada namun tanpa label dompet.')) {
+                wallets = wallets.filter(w => w.id !== id);
+                saveWallets();
+                refreshCurrentView();
+                updateWalletOptions();
+            }
+        }
+
+        function openAddWalletModal() { document.getElementById('addWalletModal').style.display = 'flex'; }
+        function closeAddWalletModal() { document.getElementById('addWalletModal').style.display = 'none'; }
+
+        // --- CHART & UTILS ---
+
+        function initCharts() {
+            const ctxD = document.getElementById('financeChart').getContext('2d');
+            dashboardChart = new Chart(ctxD, {
+                type: 'doughnut',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: ['#6C63FF', '#00E096', '#FF4D4D', '#FFB84D', '#29C7AC', '#A64DFF'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right', labels: { boxWidth: 10, color: '#A0A0B0' } } },
+                    cutout: '70%'
+                }
+            });
+
+            const ctxR = document.getElementById('reportChart').getContext('2d');
+            reportChart = new Chart(ctxR, {
+                type: 'bar',
+                data: {
+                    labels: ['Pemasukan', 'Pengeluaran'],
+                    datasets: [{
+                        label: 'Total (Rp)',
+                        data: [0, 0],
+                        backgroundColor: ['#00E096', '#FF4D4D'],
+                        borderRadius: 10,
+                        barThickness: 50
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#2A2A40' }, ticks: { color: '#A0A0B0' } },
+                        x: { grid: { display: false }, ticks: { color: '#FFFFFF' } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function updateDashboardChart(tracker) {
+            const labels = Object.keys(tracker);
+            const data = Object.values(tracker);
+
+            if(data.length === 0) {
+                dashboardChart.data.labels = ['Empty'];
+                dashboardChart.data.datasets[0].data = [1];
+                dashboardChart.data.datasets[0].backgroundColor = ['#2A2A40'];
+            } else {
+                dashboardChart.data.labels = labels;
+                dashboardChart.data.datasets[0].data = data;
+                dashboardChart.data.datasets[0].backgroundColor = ['#6C63FF', '#00E096', '#FF4D4D', '#FFB84D', '#29C7AC', '#A64DFF'];
+            }
+            dashboardChart.update();
+        }
+
+        function formatRupiah(n) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n);
+        }
+
+        function updateCategoryOptions() {
+            const type = document.getElementById('tType').value;
+            const catSelect = document.getElementById('tCategory');
+            catSelect.innerHTML = ''; 
+            (type === 'income' ? incomeCats : expenseCats).forEach(cat => {
+                let opt = document.createElement('option');
+                opt.value = cat;
+                opt.innerText = cat;
+                catSelect.appendChild(opt);
+            });
+        }
+
+        function updateWalletOptions() {
+            const wSelect = document.getElementById('tWallet');
+            wSelect.innerHTML = '';
+            wallets.forEach(w => {
+                let opt = document.createElement('option');
+                opt.value = w.id;
+                opt.innerText = w.name;
+                wSelect.appendChild(opt);
+            });
+        }
+
+        function addTransaction(e) {
+            e.preventDefault();
+            const date = document.getElementById('tDate').value;
+            const name = document.getElementById('tName').value;
+            const amount = parseFloat(document.getElementById('tAmount').value);
+            const type = document.getElementById('tType').value;
+            const category = document.getElementById('tCategory').value;
+            const walletId = document.getElementById('tWallet').value;
+
+            if(name && amount > 0 && date && walletId) {
+                transactions.push({ 
+                    id: Date.now(), 
+                    date: date, 
+                    name, 
+                    amount, 
+                    type, 
+                    category,
+                    walletId
+                });
+                saveData();
+                
+                // Clear Form
+                document.getElementById('tName').value = '';
+                document.getElementById('tAmount').value = '';
+                
+                refreshCurrentView(); 
+                alert("Transaksi berhasil disimpan!");
+            } else {
+                alert("Mohon lengkapi semua data valid.");
+            }
+        }
+
+        function delTrx(id) {
+            if(confirm('Hapus transaksi ini?')) {
+                transactions = transactions.filter(t => t.id !== id);
+                saveData();
+                refreshCurrentView();
+            }
+        }
+
+        function resetData() {
+            if(confirm('Hapus SEMUA data? Ini tidak bisa dibatalkan.')) {
+                transactions = [];
+                wallets = [];
+                localStorage.removeItem('fin_tracker_2025_v2');
+                localStorage.removeItem('fin_tracker_wallets_v2');
+                location.reload();
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('fin_tracker_2025_v2', JSON.stringify(transactions));
+        }
+        
+        function saveWallets() {
+            localStorage.setItem('fin_tracker_wallets_v2', JSON.stringify(wallets));
+        }
+
+    </script>
+</body>
+</html>
