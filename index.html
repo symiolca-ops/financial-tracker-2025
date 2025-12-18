@@ -11,6 +11,10 @@
     
     <!-- Chart JS -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- jsPDF & AutoTable (Untuk Export PDF) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
 
     <style>
         /* --- CSS VARIABLES (DARK MODE THEME) --- */
@@ -134,7 +138,6 @@
             color: var(--text-main);
         }
 
-        /* Styling Input Date di Header */
         input[type="date"].custom-selector {
             border-left: 1px solid var(--border-color);
             padding-left: 15px;
@@ -297,6 +300,26 @@
             transition: 0.3s;
         }
         .btn-primary:hover { background: #5750cc; transform: translateY(-2px); }
+
+        /* Export Button Style */
+        .btn-export {
+            background: var(--secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-export:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+            box-shadow: 0 4px 10px rgba(108, 99, 255, 0.3);
+        }
 
         /* --- TABLE STYLES --- */
         .data-table {
@@ -571,8 +594,12 @@
         <!-- === VIEW 2: TRANSAKSI (TABEL LENGKAP) === -->
         <div id="transaksi-view" class="view-section">
             <div class="panel">
+                <!-- UPDATED PANEL HEADER WITH PDF BUTTON -->
                 <div class="panel-header">
                     <span class="panel-title">Data Transaksi</span>
+                    <button class="btn-export" onclick="openExportModal()">
+                        <i class="fa-solid fa-file-pdf"></i> Unduh PDF
+                    </button>
                 </div>
                 <div style="overflow-x: auto;">
                     <table class="data-table">
@@ -678,6 +705,28 @@
             </div>
         </div>
         
+        <!-- MODAL EXPORT PDF (NEW) -->
+        <div id="exportModal" class="modal">
+            <div class="modal-content">
+                <span class="close-modal" onclick="closeExportModal()">&times;</span>
+                <h3 style="margin-bottom: 20px;">Ekspor Laporan PDF</h3>
+                <p style="color:var(--text-muted); margin-bottom:15px; font-size:0.9rem;">Pilih rentang tanggal untuk laporan transaksi.</p>
+                
+                <div class="input-group">
+                    <label>Dari Tanggal</label>
+                    <input type="date" id="exportStartDate" class="form-control">
+                </div>
+                <div class="input-group">
+                    <label>Sampai Tanggal</label>
+                    <input type="date" id="exportEndDate" class="form-control">
+                </div>
+                
+                <button onclick="executePDFExport()" class="btn-primary" style="margin-top:10px;">
+                    <i class="fa-solid fa-file-pdf"></i> Unduh Sekarang
+                </button>
+            </div>
+        </div>
+
         <footer style="text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 20px;">
             &copy; 2025 Finners Daily Dashboard. Built by <strong>Kelompok 4 KWU UNS</strong>.
         </footer>
@@ -786,6 +835,141 @@
                     return tDate.getMonth() === selMonth && tDate.getFullYear() === selYear;
                 }
             });
+        }
+
+        // --- EXPORT PDF LOGIC (REVISED) ---
+        
+        function openExportModal() {
+            // Set default dates: 1st of current month to Today
+            const now = new Date();
+            const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+            
+            const formatDateInput = (d) => {
+                const year = d.getFullYear();
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            };
+
+            document.getElementById('exportStartDate').value = formatDateInput(firstDay);
+            document.getElementById('exportEndDate').value = formatDateInput(now);
+            document.getElementById('exportModal').style.display = 'flex';
+        }
+
+        function closeExportModal() {
+            document.getElementById('exportModal').style.display = 'none';
+        }
+
+        async function executePDFExport() {
+            // 1. Cek Library
+            if (!window.jspdf) {
+                alert("Library PDF belum dimuat. Silakan refresh halaman.");
+                return;
+            }
+
+            const startDate = document.getElementById('exportStartDate').value;
+            const endDate = document.getElementById('exportEndDate').value;
+
+            if (!startDate || !endDate) {
+                alert("Harap pilih tanggal awal dan akhir.");
+                return;
+            }
+            if (startDate > endDate) {
+                alert("Tanggal awal tidak boleh lebih besar dari tanggal akhir.");
+                return;
+            }
+
+            // 2. Filter Data Berdasarkan Range Tanggal
+            const data = transactions.filter(t => {
+                return t.date >= startDate && t.date <= endDate;
+            }).sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            if (data.length === 0) {
+                alert("Tidak ada data transaksi pada rentang tanggal tersebut.");
+                return;
+            }
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+
+                // Judul & Header PDF
+                doc.setFontSize(18);
+                doc.text("Laporan Keuangan - Finners Daily", 14, 22);
+
+                const dStart = new Date(startDate).toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'});
+                const dEnd = new Date(endDate).toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'});
+                const subTitle = `Periode: ${dStart} - ${dEnd}`;
+
+                doc.setFontSize(11);
+                doc.setTextColor(100);
+                doc.text(subTitle, 14, 30);
+                doc.setFontSize(10);
+                doc.text(`Dicetak pada: ${new Date().toLocaleString('id-ID')}`, 14, 36);
+
+                // Hitung Total untuk Footer
+                let totalIn = 0;
+                let totalOut = 0;
+
+                // Siapkan Data Body Tabel
+                const tableBody = data.map(t => {
+                    if (t.type === 'income') totalIn += t.amount;
+                    else totalOut += t.amount;
+
+                    const walletName = wallets.find(w => w.id == t.walletId)?.name || 'N/A';
+
+                    return [
+                        new Date(t.date).toLocaleDateString('id-ID'),
+                        t.name,
+                        walletName,
+                        t.category,
+                        t.type === 'income' ? 'Pemasukan' : 'Pengeluaran',
+                        formatRupiah(t.amount)
+                    ];
+                });
+
+                // Generate Tabel
+                doc.autoTable({
+                    head: [['Tanggal', 'Keterangan', 'Dompet', 'Kategori', 'Tipe', 'Nominal']],
+                    body: tableBody,
+                    startY: 45,
+                    theme: 'grid',
+                    styles: { 
+                        fontSize: 9, 
+                        cellPadding: 3,
+                        valign: 'middle'
+                    },
+                    headStyles: { 
+                        fillColor: [108, 99, 255], 
+                        textColor: 255, 
+                        fontStyle: 'bold' 
+                    },
+                    columnStyles: {
+                        5: { halign: 'right' } // Kolom Nominal rata kanan
+                    },
+                    foot: [
+                        ['', '', '', '', 'Total Pemasukan', formatRupiah(totalIn)],
+                        ['', '', '', '', 'Total Pengeluaran', formatRupiah(totalOut)],
+                        ['', '', '', '', 'Sisa Saldo', formatRupiah(totalIn - totalOut)]
+                    ],
+                    footStyles: {
+                        fillColor: [240, 240, 240],
+                        textColor: 50,
+                        fontStyle: 'bold',
+                        halign: 'right'
+                    }
+                });
+
+                // Simpan File
+                const fileName = `Laporan_FinnersDaily_${startDate}_to_${endDate}.pdf`;
+                doc.save(fileName);
+                
+                closeExportModal(); // Tutup modal setelah sukses
+                
+            } catch (error) {
+                console.error(error);
+                alert("Terjadi kesalahan saat membuat PDF: " + error.message);
+            }
         }
 
         // --- RENDER FUNCTIONS ---
